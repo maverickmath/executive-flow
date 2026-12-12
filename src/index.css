@@ -1,0 +1,71 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 44 87% 94%;
+  --foreground: 194 14% 25%;
+  --card: 44 55% 91%;
+  --card-foreground: 194 14% 25%;
+  --primary: 175 50% 35%;
+  --primary-foreground: 44 87% 94%;
+  --secondary: 37 70% 75%;
+  --secondary-foreground: 194 14% 25%;
+  --muted: 44 30% 85%;
+  --muted-foreground: 194 14% 40%;
+  --accent: 37 60% 65%;
+  --accent-foreground: 194 14% 25%;
+  --destructive: 0 55% 42%;
+  --destructive-foreground: 44 87% 94%;
+  --border: 44 25% 80%;
+  --input: 44 25% 78%;
+  --ring: 175 50% 35%;
+  --radius: 1rem;
+  color-scheme: light;
+}
+
+.dark {
+  --background: 200 15% 12%;
+  --foreground: 44 40% 86%;
+  --card: 200 12% 16%;
+  --card-foreground: 44 40% 86%;
+  --primary: 175 45% 45%;
+  --primary-foreground: 200 15% 12%;
+  --secondary: 37 30% 28%;
+  --secondary-foreground: 44 40% 86%;
+  --muted: 200 10% 22%;
+  --muted-foreground: 44 20% 70%;
+  --accent: 37 25% 32%;
+  --accent-foreground: 44 40% 86%;
+  --destructive: 0 45% 48%;
+  --destructive-foreground: 44 40% 92%;
+  --border: 200 10% 25%;
+  --input: 200 10% 25%;
+  --ring: 175 45% 45%;
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family: Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
