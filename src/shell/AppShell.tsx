@@ -9,7 +9,17 @@ import { HomePage } from './HomePage'
 import { NotFoundPage } from './NotFoundPage'
 import { Link, useRouter } from './router'
 
-function NavLink({ href, label, icon: Icon, compact }: { href: string; label: string; icon: typeof StickyNote; compact?: boolean }) {
+function NavLink({
+  href,
+  label,
+  icon: Icon,
+  compact,
+}: {
+  href: string
+  label: string
+  icon: typeof StickyNote
+  compact?: boolean
+}) {
   const { path } = useRouter()
   const active = path === href || (href !== '/' && path.startsWith(`${href}/`))
   return (
@@ -22,7 +32,7 @@ function NavLink({ href, label, icon: Icon, compact }: { href: string; label: st
       )}
     >
       <Icon className={compact ? 'h-5 w-5' : 'h-4 w-4'} strokeWidth={active ? 2.5 : 2} aria-hidden />
-      <span className={compact ? 'text-[10px] font-medium' : 'font-medium'}>{label}</span>
+      <span className={compact ? 'text-[11px] font-medium' : 'font-medium'}>{label}</span>
     </Link>
   )
 }
@@ -30,25 +40,33 @@ function NavLink({ href, label, icon: Icon, compact }: { href: string; label: st
 export function AppShell() {
   const { t } = useI18n()
   const { path } = useRouter()
-  const { error } = useStore()
+  const { error, ready, blocked } = useStore()
   const resolved = resolvePath(path)
-  const nav = [{ href: '/', label: t('nav.home'), icon: Home }, ...modules.filter((tool) => tool.nav).map((tool) => ({ href: tool.path, label: t(tool.navKey), icon: tool.icon }))]
+  const nav = [
+    { href: '/', label: t('nav.home'), icon: Home },
+    ...modules
+      .filter((tool) => tool.nav)
+      .map((tool) => ({ href: tool.path, label: t(tool.navKey), icon: tool.icon })),
+  ]
 
   let page = <NotFoundPage />
   if (resolved.kind === 'home') page = <HomePage />
-  else if (resolved.kind === 'task') page = <TaskDetailPage id={resolved.id} />
+  else if (resolved.kind === 'task') page = <TaskDetailPage key={resolved.id} id={resolved.id} />
   else if (resolved.kind === 'module') page = <resolved.module.Component />
 
   return (
     <div className="mx-auto flex min-h-[100dvh] w-full max-w-6xl">
-      <aside className="sticky top-0 hidden h-[100dvh] w-60 shrink-0 flex-col gap-1 border-r border-border px-3 py-6 md:flex">
-        <p className="px-3 pb-4 text-lg font-semibold">{t('app.name')}</p>
+      <aside className="sticky top-0 hidden h-[100dvh] w-60 shrink-0 flex-col gap-1 border-r border-border px-3 py-6 overflow-y-auto md:flex">
+        <p className="flex items-center gap-2 px-3 pb-5 text-lg font-semibold">
+          <img src="/favicon.svg" alt="" width={28} />
+          {t('app.name')}
+        </p>
         {nav.map((item) => (
           <NavLink key={item.href} href={item.href} label={item.label} icon={item.icon} />
         ))}
         <div className="mt-auto space-y-1">
           {modules
-            .filter((tool) => !tool.nav)
+            .filter((tool) => tool.group === 'shortcuts')
             .map((tool) => (
               <NavLink key={tool.id} href={tool.path} label={t(tool.navKey)} icon={tool.icon} />
             ))}
@@ -56,14 +74,23 @@ export function AppShell() {
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between px-4 py-3 md:justify-end md:px-8">
-          <Link href="/" className="text-lg font-semibold md:hidden">
+          <Link href="/" className="flex items-center gap-2 text-lg font-semibold md:hidden">
+            <img src="/favicon.svg" alt="" width={26} />
             {t('app.name')}
           </Link>
           <div className="flex items-center gap-1">
-            <Link href="/anotar" ariaLabel={t('nav.notesAria')} className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-muted-foreground hover:bg-accent/25 hover:text-foreground">
+            <Link
+              href="/anotar"
+              ariaLabel={t('nav.notesAria')}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-muted-foreground hover:bg-accent/25 hover:text-foreground"
+            >
               <StickyNote className="h-5 w-5" />
             </Link>
-            <Link href="/ajustes" ariaLabel={t('nav.settingsAria')} className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-muted-foreground hover:bg-accent/25 hover:text-foreground">
+            <Link
+              href="/ajustes"
+              ariaLabel={t('nav.settingsAria')}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-muted-foreground hover:bg-accent/25 hover:text-foreground"
+            >
               <Settings className="h-5 w-5" />
             </Link>
           </div>
@@ -75,8 +102,10 @@ export function AppShell() {
                 <p>{t('shell.error')}</p>
                 <Button onClick={() => window.location.reload()}>{t('shell.reload')}</Button>
               </div>
-            ) : (
+            ) : ready ? (
               page
+            ) : (
+              <p className="hint">{t(blocked ? 'shell.blocked' : 'shell.loading')}</p>
             )}
           </div>
         </main>
@@ -91,4 +120,3 @@ export function AppShell() {
     </div>
   )
 }
-

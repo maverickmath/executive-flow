@@ -26,8 +26,12 @@ export function TasksPage() {
 
   if (!ready) return <p className="text-sm text-muted-foreground">{t('shell.loading')}</p>
 
-  const active = tasks.filter((task) => task.status !== 'done').sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-  const done = tasks.filter((task) => task.status === 'done').sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
+  const active = tasks
+    .filter((task) => task.status !== 'done')
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  const done = tasks
+    .filter((task) => task.status === 'done')
+    .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault()
@@ -54,14 +58,25 @@ export function TasksPage() {
             <Label htmlFor="task-title" className="sr-only">
               {t('tasks.placeholder')}
             </Label>
-            <Input id="task-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder={t('tasks.placeholder')} />
+            <Input
+              id="task-title"
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder={t('tasks.placeholder')}
+            />
             <div>
               <p id="demand-label" className="mb-2 text-sm font-medium">
                 {t('tasks.demand')}
               </p>
               <div role="group" aria-labelledby="demand-label" className="grid grid-cols-3 gap-2">
                 {demands.map((level) => (
-                  <Button key={level} type="button" variant={demand === level ? 'default' : 'outline'} aria-pressed={demand === level} onClick={() => setDemand(level)}>
+                  <Button
+                    key={level}
+                    type="button"
+                    variant={demand === level ? 'default' : 'outline'}
+                    aria-pressed={demand === level}
+                    onClick={() => setDemand(level)}
+                  >
                     {t(demandKey[level])}
                   </Button>
                 ))}
@@ -69,7 +84,12 @@ export function TasksPage() {
             </div>
             <div className="space-y-1">
               <Label htmlFor="task-estimate">{t('tasks.estimate')}</Label>
-              <Input id="task-estimate" inputMode="numeric" value={estimate} onChange={(event) => setEstimate(event.target.value)} />
+              <Input
+                id="task-estimate"
+                inputMode="numeric"
+                value={estimate}
+                onChange={(event) => setEstimate(event.target.value)}
+              />
               <p className="text-xs text-muted-foreground">{t('tasks.estimateHint')}</p>
             </div>
             <Button type="submit" className="w-full" disabled={!title.trim() || saving}>
@@ -82,7 +102,7 @@ export function TasksPage() {
 
       <div className="space-y-3">
         {active.map((task) => (
-          <Link key={task.id} href={`/tarefas/${task.id}`} className="block">
+          <Link key={task.id} href={`/tarefas/${encodeURIComponent(task.id)}`} className="block">
             <Card className="transition-colors hover:bg-accent/10">
               <CardContent className="flex items-center justify-between gap-3 p-4">
                 <div className="space-y-2">
@@ -94,14 +114,16 @@ export function TasksPage() {
             </Card>
           </Link>
         ))}
-        {active.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">{t('tasks.empty')}</p> : null}
+        {active.length === 0 ? (
+          <p className="py-6 text-center text-sm text-muted-foreground">{t('tasks.empty')}</p>
+        ) : null}
       </div>
 
       {done.length > 0 ? (
         <section className="space-y-3">
           <h2 className="text-sm font-medium text-muted-foreground">{t('tasks.completed')}</h2>
           {done.map((task) => (
-            <Link key={task.id} href={`/tarefas/${task.id}`} className="block">
+            <Link key={task.id} href={`/tarefas/${encodeURIComponent(task.id)}`} className="block">
               <Card className="border-transparent bg-muted/40">
                 <CardContent className="p-4">
                   <p className="font-medium text-muted-foreground line-through">{task.title}</p>

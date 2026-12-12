@@ -18,7 +18,11 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, { failed: bool
       return (
         <div className="mx-auto max-w-md space-y-4 px-6 py-16 text-center">
           <p>{ptBR['shell.broken']}</p>
-          <button type="button" className="rounded-xl bg-primary px-4 py-2 text-primary-foreground" onClick={() => window.location.reload()}>
+          <button
+            type="button"
+            className="rounded-xl bg-primary px-4 py-2 text-primary-foreground"
+            onClick={() => window.location.reload()}
+          >
             {ptBR['shell.reload']}
           </button>
         </div>
@@ -35,7 +39,19 @@ export default function App() {
         <I18nProvider>
           <Router>
             <AppShell />
-            <Toaster position="top-center" />
+            <Toaster
+              containerAriaLabel={ptBR['app.alerts']}
+              position="top-center"
+              visibleToasts={1}
+              duration={2400}
+              toastOptions={{
+                style: {
+                  background: 'hsl(var(--card))',
+                  color: 'hsl(var(--foreground))',
+                  borderColor: 'hsl(var(--border))',
+                },
+              }}
+            />
           </Router>
         </I18nProvider>
       </StoreProvider>

@@ -3,23 +3,23 @@
 @tailwind utilities;
 
 :root {
-  --background: 44 87% 94%;
+  --background: 42 50% 97%;
   --foreground: 194 14% 25%;
-  --card: 44 55% 91%;
+  --card: 43 62% 99%;
   --card-foreground: 194 14% 25%;
-  --primary: 175 50% 35%;
-  --primary-foreground: 44 87% 94%;
+  --primary: 174 55% 27%;
+  --primary-foreground: 42 50% 97%;
   --secondary: 37 70% 75%;
   --secondary-foreground: 194 14% 25%;
   --muted: 44 30% 85%;
-  --muted-foreground: 194 14% 40%;
+  --muted-foreground: 194 12% 35%;
   --accent: 37 60% 65%;
   --accent-foreground: 194 14% 25%;
   --destructive: 0 55% 42%;
-  --destructive-foreground: 44 87% 94%;
-  --border: 44 25% 80%;
+  --destructive-foreground: 42 50% 97%;
+  --border: 42 20% 85%;
   --input: 44 25% 78%;
-  --ring: 175 50% 35%;
+  --ring: 174 55% 27%;
   --radius: 1rem;
   color-scheme: light;
 }
@@ -29,7 +29,7 @@
   --foreground: 44 40% 86%;
   --card: 200 12% 16%;
   --card-foreground: 44 40% 86%;
-  --primary: 175 45% 45%;
+  --primary: 167 46% 62%;
   --primary-foreground: 200 15% 12%;
   --secondary: 37 30% 28%;
   --secondary-foreground: 44 40% 86%;
@@ -37,11 +37,11 @@
   --muted-foreground: 44 20% 70%;
   --accent: 37 25% 32%;
   --accent-foreground: 44 40% 86%;
-  --destructive: 0 45% 48%;
+  --destructive: 0 47% 39%;
   --destructive-foreground: 44 40% 92%;
   --border: 200 10% 25%;
   --input: 200 10% 25%;
-  --ring: 175 45% 45%;
+  --ring: 167 46% 62%;
   color-scheme: dark;
 }
 
@@ -67,5 +67,57 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply space-y-4 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5;
+  }
+  .soft {
+    @apply rounded-2xl border border-primary/20 bg-primary/5 p-4 sm:p-5;
+  }
+  .hint {
+    @apply text-sm leading-relaxed text-muted-foreground;
+  }
+  .actions {
+    @apply flex flex-wrap items-center gap-2;
+  }
+  .text-link {
+    @apply inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline;
+  }
+  .disclosure {
+    @apply cursor-pointer py-3 text-sm font-medium text-primary;
+  }
+}
+main {
+  overflow-wrap: anywhere;
+}
+input {
+  min-width: 0;
+}
+input[type='datetime-local'] {
+  appearance: none;
+  max-width: 100%;
+}
+:focus-visible {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 3px;
+}
+
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+}
+
+html {
+  scroll-padding-bottom: 6rem;
+}
+@media (max-width: 359px) {
+  main button {
+    overflow-wrap: normal;
   }
 }

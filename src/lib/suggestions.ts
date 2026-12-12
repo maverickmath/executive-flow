@@ -45,3 +45,8 @@ export function suggestForEnergy(tasks: Task[], level: number | null): Suggestio
   }
   return { level: energy, restRecommended: false, code: 'choose-one', tasks: pending.slice(0, MAX) }
 }
+
+export function suggestOne(tasks: Task[], level: EnergyLevel | null, minutes: number) {
+  const fits = tasks.filter((task) => task.estimateMinutes !== null && task.estimateMinutes <= minutes)
+  return suggestForEnergy(fits, level).tasks[0]
+}

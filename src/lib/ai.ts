@@ -1,3 +1,4 @@
+import { ptBR } from '../i18n/pt-BR'
 import type { AiProvider } from './types'
 
 export class AiError extends Error {
@@ -7,16 +8,14 @@ export class AiError extends Error {
   }
 }
 
-const PROMPT_INTRO = [
-  'Você ajuda uma pessoa adulta com disfunção executiva.',
-  'Divida a tarefa abaixo em 3 a 6 passos concretos, curtos e fáceis de começar.',
-  'O primeiro passo deve ser muito pequeno.',
-  'Não dê sermão, não use culpa e não acrescente passos de motivação.',
-  'Responda somente um JSON array de strings, em português do Brasil.',
-].join(' ')
-
 export function breakdownPrompt(title: string) {
-  return `${PROMPT_INTRO}\n\nTarefa: ${title}`
+  return ptBR['task.prompt'] + title
+}
+
+export async function rewrite(provider: AiProvider, apiKey: string, draft: string) {
+  if (!apiKey.trim() || !draft.trim()) throw new AiError()
+  const ask = provider === 'gemini' ? askGemini : askGroq
+  return (await ask(apiKey.trim(), ptBR['message.prompt'] + draft)).trim()
 }
 
 export function parseStepList(raw: string) {
@@ -49,8 +48,7 @@ export async function breakDownTask(options: { provider: AiProvider; apiKey: str
   const key = options.apiKey.trim()
   if (!key) throw new AiError()
   const prompt = breakdownPrompt(options.title)
-  const text =
-    options.provider === 'gemini' ? await askGemini(key, prompt) : await askGroq(key, prompt)
+  const text = options.provider === 'gemini' ? await askGemini(key, prompt) : await askGroq(key, prompt)
   const steps = parseStepList(text)
   if (steps.length === 0) throw new AiError()
   return steps
@@ -61,6 +59,7 @@ async function askGemini(apiKey: string, prompt: string) {
     `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
     {
       method: 'POST',
+      signal: AbortSignal.timeout(20000),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
@@ -80,6 +79,7 @@ async function askGemini(apiKey: string, prompt: string) {
 async function askGroq(apiKey: string, prompt: string) {
   const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
+    signal: AbortSignal.timeout(20000),
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${apiKey}`,

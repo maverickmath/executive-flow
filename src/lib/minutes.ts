@@ -3,5 +3,6 @@ export function parseMinutes(value: string) {
   if (!trimmed) return null
   const parsed = Number(trimmed)
   if (!Number.isFinite(parsed) || parsed <= 0) return null
-  return Math.round(parsed)
+  const minutes = Math.round(parsed)
+  return minutes > 0 && Number.isSafeInteger(minutes * 60) ? minutes : null
 }

@@ -1,23 +1,23 @@
 # Apoio executivo
 
-Coleção pequena de ferramentas para adultos com disfunção executiva — de qualquer origem: TDAH, depressão, burnout, autismo, lesão, ou só um período em que iniciar, planejar e terminar ficou difícil.
+Coleção de ferramentas para adultos com disfunção executiva — de qualquer origem: TDAH, depressão, burnout, autismo, lesão, ou só um período em que iniciar, planejar e terminar ficou difícil.
 
-O tom é de apoio, não de cobrança. Cada tela pede poucas decisões. Não há pontos, sequências nem recados de atraso. Tudo funciona sem conta e sem inteligência artificial. A IA, se você quiser, usa uma chave sua e só entra para dividir uma tarefa em passos.
+O tom é de apoio, não de cobrança. Cada tela pede poucas decisões. Você escolhe se uma atividade merece um lembrete. Não há pontos, sequências ou comparações. Depois do primeiro carregamento da PWA, as ferramentas funcionam offline, sem conta e sem chave de IA.
 
 A interface está em português do Brasil. Os textos moram num dicionário separado, para outros idiomas entrarem depois sem reescrever as telas.
 
 ## Como rodar
 
-É preciso Node.js 22 ou mais recente.
+Use Node.js 22.13 ou mais recente da série 22, ou Node.js 24 LTS.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-O app sobe em [http://127.0.0.1:43123](http://127.0.0.1:43123). No Cursor, o terminal integrado basta: não há variável de ambiente obrigatória.
+O app sobe em [http://127.0.0.1:43123](http://127.0.0.1:43123). Nenhuma variável de ambiente é obrigatória.
 
-Para ver a versão de produção na máquina:
+Para ver a versão de produção na máquina, encerre o servidor de desenvolvimento e rode
 
 ```bash
 npm run build
@@ -32,7 +32,9 @@ npm run lint
 npm run build
 ```
 
-`npm test` cobre a sugestão por nível de energia, o relógio de foco, a leitura da resposta da IA, a ida e volta do arquivo JSON e a criação de uma tarefa na tela, sem rede.
+Os testes usam Vitest, Testing Library, jsdom e fake-indexeddb. Cobrem regras de sugestão, revisão e calibração, calendário, cronômetro, navegação por passos, falhas de IA, migração e restauração. As chamadas aos provedores são simuladas.
+
+Para conferir o modo offline, abra o build com `npm run preview`, aguarde a instalação do service worker, desative a rede e recarregue uma rota como `/planos`. O cache inclui a fonte Inter. Em produção, use HTTPS.
 
 ## Como publicar
 
@@ -42,21 +44,40 @@ O arquivo `vercel.json` manda rotas como `/tarefas/algum-id` de volta para `inde
 
 Em outro host estático, sirva `dist` e faça o mesmo fallback para `index.html`. O app também é uma PWA: depois do primeiro acesso, o navegador oferece instalar na tela inicial do celular.
 
-## O que tem hoje
+## Como se orientar
 
-| Caminho | Ferramenta |
+Início, Hoje, Tarefas, Foco e Energia continuam na navegação principal. Anotar e Ajustes ficam também no cabeçalho. A coleção tem quatro atalhos cotidianos, uma sugestão individual e grupos que você abre quando quiser. Com 1 ou 2 colheres, fica só o convite ao descanso e o botão **Outras ferramentas**. O último registro de energia vale até você mudá-lo.
+
+| Caminho | O que dá para fazer |
 | --- | --- |
-| `/` | Coleção. Um cartão por ferramenta. |
-| `/hoje` | Panorama: totais, bloco de foco ativo, sugestões conforme a energia. |
-| `/tarefas` | Tarefas com demanda baixa, média ou alta, e o detalhe em passos. |
-| `/energia` | Check-in em colheres, de 1 a 5, com histórico. |
-| `/foco` | Bloco de tempo, pausa, zerar, encerrar e reaproveitar um bloco recente. |
-| `/anotar` | Anotação rápida, para não guardar instrução na cabeça. |
-| `/ajustes` | Aparência, chave opcional da IA, exportar e importar. |
+| `/` | Abrir a coleção e ver ou ocultar o cartão de contexto escolhido. |
+| `/agora` | Informar minutos disponíveis. A sugestão considera a energia e tarefas abertas com previsão que caiba nesse tempo. |
+| `/hoje` | Ver o panorama, o bloco ativo, sugestões e um atalho para o fim do dia. |
+| `/tarefas` e `/tarefas/:id` | Registrar demanda e estimativa, abrir um passo por vez, exportar um lembrete e registrar a duração ao concluir. |
+| `/energia` | Registrar de 1 a 5 colheres e consultar registros recentes. |
+| `/foco` | Iniciar, pausar, retomar ou reaproveitar um bloco. Em **Limite para analisar**, encerrar com uma escolha ou guardar a pergunta em Anotar. |
+| `/anotar` | Capturar texto e, se útil, incluir quem pediu e o combinado. |
+| `/atividades` | Definir o ritmo em dias, registrar o passo feito e indicar o próximo. |
+| `/planos` | Criar pares quando/então, registrar o motivo, gerar uma carta de revisão ou baixar um lembrete. |
+| `/resolucoes` | Tentar recordar o motivo antes de revelá-lo. A revisão usa intervalos de 1, 3, 7, 14 e 30 dias. |
+| `/troca` | Personalizar dois ou três passos de transição e, se quiser, começar um foco de cinco minutos. |
+| `/contextos` | Associar um lugar ou situação a uma ação e escolher qual cartão aparece no início. |
+| `/rascunho` | Adaptar quatro modelos, copiar e guardar um rascunho local. Guardar de novo substitui o anterior. O app não envia mensagens. |
+| `/previsoes` | Comparar as médias dos pares de tempos completos por demanda. |
+| `/fim-do-dia` | Guardar ou atualizar duas linhas e uma terceira opcional por data local. |
+| `/ajustes` | Mudar a aparência, configurar IA e exportar ou importar um backup. |
 
-Os dados ficam no IndexedDB deste navegador. Aparência e chaves ficam no `localStorage`, na chave `apoio-preferences`. Exportar gera um JSON e deixa as chaves de fora. Importar substitui tarefas, energia, blocos e anotações, e pede confirmação antes.
+O arquivo `.ics` leva o motivo na descrição e um aviso para a hora escolhida. O horário local é convertido em UTC. O evento dura 15 minutos. Importe o arquivo no seu calendário e confira como ele trata os avisos. O Apoio não agenda notificações no sistema.
 
-Sem chave, “dividir em passos” é manual: um passo de cada vez. Com chave, o botão **Dividir com IA** chama o provedor escolhido (Groq ou Google Gemini) direto do navegador. A chave não passa por um servidor nosso. O app continua inteiro se a chamada falhar.
+## Dados e privacidade
+
+O IndexedDB `apoio-executivo` está na versão 2. A atualização cria sete coleções e preserva as quatro existentes. Cada passo antigo continua na raiz. Os filhos apontam para outro passo da mesma tarefa por `parentId`. Se a atualização ficar aguardando, feche as outras abas do Apoio.
+
+Aparência, idioma, provedor e chaves ficam em `localStorage`, na entrada `apoio-preferences`. O JSON v2 inclui as onze coleções e somente as preferências públicas. As chaves já configuradas permanecem no navegador. O backup pode conter textos pessoais e não é criptografado.
+
+**Importar substitui todos os registros após confirmação.** O leitor valida coleções, IDs, datas e relações entre passos antes de iniciar uma única transação. Arquivos v1 são aceitos e deixam vazias as coleções que ainda não existiam. Exporte uma cópia antes de substituir dados ou limpar o navegador.
+
+A IA é opcional. Com uma chave, **Dividir com IA** envia apenas o título da tarefa ou do passo aberto ao provedor escolhido. **Reformular com IA** envia o texto do rascunho e permite revisar a sugestão antes de aceitá-la. As chamadas vão direto do navegador ao Groq ou Google Gemini. Se falharem, o texto e os controles manuais continuam disponíveis.
 
 ## Acrescentar uma ferramenta
 
@@ -64,9 +85,9 @@ Cada recurso é um item em `src/modules/registry.ts`.
 
 1. Crie `src/modules/nome/NomePage.tsx`.
 2. Acrescente as frases em `src/i18n/pt-BR.ts`. O tipo `MessageKey` obriga o dicionário a ter todas.
-3. Registre o módulo: `id`, `path`, ícone, `order`, e se ele entra na barra de baixo (`nav`).
+3. Registre o módulo com `id`, `path`, ícone e `order`. Para um item secundário, use `nav: false` e escolha um grupo existente em `group` (plan, switch, reflect ou shortcuts). Reserve a navegação principal para os destinos cotidianos.
 
-A página inicial lista o que estiver no registro. Não precisa de rota nova em outro arquivo: `resolvePath` lê essa lista. O detalhe de uma tarefa (`/tarefas/:id`) é a única rota que não é um módulo, porque é parte de Tarefas.
+A coleção usa o registro e `resolvePath` lê essa mesma lista. O detalhe de uma tarefa (`/tarefas/:id`) é a única rota que não é um módulo, porque é parte de Tarefas.
 
 ## Acrescentar um idioma
 
@@ -78,4 +99,4 @@ O tipo do dicionário exige uma string para cada chave. Uma tradução pela meta
 
 ## Origem
 
-Isto recria, em local-first, o Executive Support App que Gladstone Alves publicou no Replit (Today, Tasks, Energy, Focus e Settings), e abre espaço para a coleção de ferramentas simples que ele descreve desde o ensaio de 2018. O que mudou em relação àquele app, e o que não deu para recuperar do bundle, está no relato da primeira versão. Os próximos recursos estão em [ROADMAP.md](ROADMAP.md).
+Isto recria, em local-first, o Executive Support App que Gladstone Alves publicou no Replit (Today, Tasks, Energy, Focus e Settings), e abre espaço para a coleção de ferramentas simples que ele descreve desde o ensaio de 2018. O que mudou em relação àquele app, e o que não deu para recuperar do bundle, está no relato da primeira versão. As decisões dos 14 recursos da versão 0.2 estão em [ROADMAP.md](ROADMAP.md).
