@@ -39,7 +39,7 @@ function NavLink({
 
 export function AppShell() {
   const { t } = useI18n()
-  const { path } = useRouter()
+  const { path, asset } = useRouter()
   const { error, ready, blocked } = useStore()
   const resolved = resolvePath(path)
   const nav = [
@@ -58,7 +58,7 @@ export function AppShell() {
     <div className="mx-auto flex min-h-[100dvh] w-full max-w-6xl">
       <aside className="sticky top-0 hidden h-[100dvh] w-60 shrink-0 flex-col gap-1 border-r border-border px-3 py-6 overflow-y-auto md:flex">
         <p className="flex items-center gap-2 px-3 pb-5 text-lg font-semibold">
-          <img src="/favicon.svg" alt="" width={28} />
+          <img src={asset('favicon.svg')} alt="" width={28} />
           {t('app.name')}
         </p>
         {nav.map((item) => (
@@ -75,7 +75,7 @@ export function AppShell() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between px-4 py-3 md:justify-end md:px-8">
           <Link href="/" className="flex items-center gap-2 text-lg font-semibold md:hidden">
-            <img src="/favicon.svg" alt="" width={26} />
+            <img src={asset('favicon.svg')} alt="" width={26} />
             {t('app.name')}
           </Link>
           <div className="flex items-center gap-1">
