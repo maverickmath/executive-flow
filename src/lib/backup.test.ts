@@ -18,10 +18,19 @@ const task: Task = {
 describe('backup', () => {
   it('faz a volta sem incluir chave de API', () => {
     const file = buildBackup({
+      resolutions: [],
+      activities: [],
+      plans: [],
+      rituals: [],
+      reflections: [],
+      contexts: [],
+      drafts: [],
       tasks: [task],
       energy: [{ id: 'e1', level: 2, loggedAt: '2026-01-01T12:00:00.000Z' }],
       timers: [],
-      notes: [{ id: 'n1', text: 'ligar para a Ana', createdAt: '2026-01-01T12:00:00.000Z', archivedAt: null }],
+      notes: [
+        { id: 'n1', text: 'ligar para a Ana', createdAt: '2026-01-01T12:00:00.000Z', archivedAt: null },
+      ],
       theme: 'dark',
       aiProvider: 'gemini',
       locale: 'pt-BR',
@@ -39,7 +48,7 @@ describe('backup', () => {
 
   it('rejeita JSON inválido e versão desconhecida', () => {
     expect(parseBackup('{')).toEqual({ ok: false, error: 'not-json' })
-    const version = parseBackup({ version: 2, app: 'apoio-executivo' })
+    const version = parseBackup({ version: 3, app: 'apoio-executivo' })
     const shape = parseBackup({ version: 1, app: 'outro' })
     expect(version.ok).toBe(false)
     expect(shape.ok).toBe(false)

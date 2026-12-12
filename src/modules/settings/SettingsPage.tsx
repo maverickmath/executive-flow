@@ -4,7 +4,13 @@ import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '../../components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../../components/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '../../components/ui/dialog'
 import { Input } from '../../components/ui/input'
 import { Label } from '../../components/ui/label'
 import { useI18n } from '../../i18n'
@@ -45,10 +51,7 @@ export function SettingsPage() {
 
   const exportData = () => {
     const backup = buildBackup({
-      tasks: store.tasks,
-      energy: store.energy,
-      timers: store.timers,
-      notes: store.notes,
+      ...store,
       theme: store.preferences.theme,
       aiProvider: store.preferences.aiProvider,
       locale: store.preferences.locale,
@@ -58,14 +61,14 @@ export function SettingsPage() {
     const link = document.createElement('a')
     const day = new Date().toISOString().slice(0, 10)
     link.href = url
-    link.download = `apoio-executivo-${day}.json`
+    link.download = t('settings.filename', { day })
     link.click()
     URL.revokeObjectURL(url)
   }
 
   const onFile = async (file: File | undefined) => {
     if (!file) return
-    const parsed = parseBackup(await file.text())
+    const parsed = parseBackup(await file.text().catch(() => null))
     if (!parsed.ok) {
       toast(t('settings.importError'))
       return
@@ -75,7 +78,12 @@ export function SettingsPage() {
 
   const confirmImport = async () => {
     if (!pending) return
-    await store.importBackup(pending)
+    try {
+      await store.importBackup(pending)
+    } catch {
+      toast(t('common.error'))
+      return
+    }
     setProvider(pending.preferences.aiProvider)
     setPending(null)
     toast(t('settings.imported'))
@@ -97,7 +105,13 @@ export function SettingsPage() {
         </CardHeader>
         <CardContent className="grid grid-cols-3 gap-2">
           {themes.map((theme) => (
-            <Button key={theme.id} variant={store.preferences.theme === theme.id ? 'default' : 'outline'} aria-pressed={store.preferences.theme === theme.id} onClick={() => store.updatePreferences({ theme: theme.id })}>
+            <Button
+              key={theme.id}
+              className="flex-col gap-1 px-1 sm:flex-row sm:gap-2"
+              variant={store.preferences.theme === theme.id ? 'default' : 'outline'}
+              aria-pressed={store.preferences.theme === theme.id}
+              onClick={() => store.updatePreferences({ theme: theme.id })}
+            >
               <theme.icon className="h-4 w-4" aria-hidden />
               {theme.label}
             </Button>
@@ -112,15 +126,27 @@ export function SettingsPage() {
         <CardContent className="space-y-4">
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium">{t('settings.provider')}</legend>
-            <RadioGroup.Root value={provider} onValueChange={(value) => setProvider(value as AiProvider)} className="space-y-2">
+            <RadioGroup.Root
+              value={provider}
+              onValueChange={(value) => setProvider(value as AiProvider)}
+              className="space-y-2"
+            >
               <label className="flex items-center gap-3 rounded-xl border border-transparent bg-muted/40 p-3">
-                <RadioGroup.Item value="groq" id="provider-groq" className="flex h-4 w-4 items-center justify-center rounded-full border border-primary outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <RadioGroup.Item
+                  value="groq"
+                  id="provider-groq"
+                  className="flex h-4 w-4 items-center justify-center rounded-full border border-primary outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
                   <RadioGroup.Indicator className="h-2 w-2 rounded-full bg-primary" />
                 </RadioGroup.Item>
                 <span>{t('settings.groq')}</span>
               </label>
               <label className="flex items-center gap-3 rounded-xl border border-transparent bg-muted/40 p-3">
-                <RadioGroup.Item value="gemini" id="provider-gemini" className="flex h-4 w-4 items-center justify-center rounded-full border border-primary outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <RadioGroup.Item
+                  value="gemini"
+                  id="provider-gemini"
+                  className="flex h-4 w-4 items-center justify-center rounded-full border border-primary outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
                   <RadioGroup.Indicator className="h-2 w-2 rounded-full bg-primary" />
                 </RadioGroup.Item>
                 <span>{t('settings.gemini')}</span>
@@ -128,9 +154,14 @@ export function SettingsPage() {
             </RadioGroup.Root>
           </fieldset>
           <div className="space-y-2 border-t border-border pt-4">
-            <Label htmlFor="api-key">{provider === 'groq' ? t('settings.groqKey') : t('settings.geminiKey')}</Label>
+            <Label htmlFor="api-key">
+              {provider === 'groq' ? t('settings.groqKey') : t('settings.geminiKey')}
+            </Label>
             <div className="relative">
-              <KeyRound className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <KeyRound
+                className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden
+              />
               <Input
                 id="api-key"
                 type="password"
@@ -138,7 +169,9 @@ export function SettingsPage() {
                 className="pl-9"
                 placeholder={savedKey ? t('settings.keySaved') : t('settings.keyPlaceholder')}
                 value={draft}
-                onChange={(event) => (provider === 'groq' ? setGroqKey(event.target.value) : setGeminiKey(event.target.value))}
+                onChange={(event) =>
+                  provider === 'groq' ? setGroqKey(event.target.value) : setGeminiKey(event.target.value)
+                }
               />
             </div>
             {savedKey ? (
@@ -169,6 +202,7 @@ export function SettingsPage() {
           <input
             ref={fileRef}
             type="file"
+            aria-label={t('settings.import')}
             accept="application/json"
             className="sr-only"
             onChange={(event) => {
@@ -190,7 +224,12 @@ export function SettingsPage() {
       <p className="pt-2 text-center text-xs text-muted-foreground">
         {t('settings.about')} {t('settings.version')}
       </p>
-      <Dialog open={pending !== null} onOpenChange={(open) => { if (!open) setPending(null) }}>
+      <Dialog
+        open={pending !== null}
+        onOpenChange={(open) => {
+          if (!open) setPending(null)
+        }}
+      >
         <DialogContent closeLabel={t('common.close')}>
           <DialogHeader>
             <DialogTitle>{t('settings.importTitle')}</DialogTitle>

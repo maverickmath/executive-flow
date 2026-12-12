@@ -10,6 +10,7 @@ export type ToolModule = {
   descriptionKey: MessageKey
   icon: LucideIcon
   nav: boolean
+  group?: 'main' | 'shortcuts' | 'switch' | 'plan' | 'reflect'
   order: number
   Component: ComponentType
 }

@@ -1,3 +1,4 @@
+import { ptBR } from './src/i18n/pt-BR'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -5,13 +6,22 @@ import { VitePWA } from 'vite-plugin-pwa'
 export default defineConfig({
   plugins: [
     react(),
+    {
+      name: 'localize-html',
+      transformIndexHtml(html) {
+        return html
+          .replace('__APP_TITLE__', ptBR['app.title'])
+          .replace('__APP_NAME__', ptBR['app.name'])
+          .replace('__APP_DESCRIPTION__', ptBR['app.description'])
+      },
+    },
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'icon-192.png', 'icon-512.png'],
       manifest: {
-        name: 'Apoio executivo',
-        short_name: 'Apoio',
-        description: 'Uma coleção gentil de ferramentas para a função executiva de adultos.',
+        name: ptBR['app.title'],
+        short_name: ptBR['app.name'],
+        description: ptBR['app.description'],
         start_url: '/',
         scope: '/',
         display: 'standalone',
@@ -26,7 +36,7 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: '/index.html',
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,webmanifest}'],
       },
       devOptions: { enabled: true },
     }),

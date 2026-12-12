@@ -1,3 +1,4 @@
+import { localDay, suggestActivity, highlight } from '../../lib/planning'
 import { Battery, Check, ListTodo, Timer } from 'lucide-react'
 import { Badge } from '../../components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card'
@@ -20,11 +21,12 @@ const demandKey = { low: 'demand.low', medium: 'demand.medium', high: 'demand.hi
 
 export function TodayPage() {
   const { t } = useI18n()
-  const { ready, tasks, currentEnergy, activeTimer } = useStore()
+  const { ready, activities, tasks, currentEnergy, activeTimer } = useStore()
   if (!ready) return <p className="text-sm text-muted-foreground">{t('shell.loading')}</p>
 
   const suggestion = suggestForEnergy(tasks, currentEnergy?.level ?? null)
   const done = tasks.filter((task) => task.status === 'done').length
+  const activity = suggestActivity(activities, localDay())
   const low = suggestion.restRecommended
 
   return (
@@ -84,6 +86,14 @@ export function TodayPage() {
         </Card>
       </div>
 
+      {!low && activity && (
+        <Link href="/atividades" className="soft block">
+          <span className="hint block">
+            {t(highlight(activity, localDay()) ? 'activity.hint' : 'activity.suggest')}
+          </span>
+          {t('activity.link', { title: activity.title, step: activity.next })}
+        </Link>
+      )}
       {!currentEnergy ? (
         <Card>
           <CardHeader>
@@ -91,19 +101,26 @@ export function TodayPage() {
             <p className="text-sm text-muted-foreground">{t('today.checkinBody')}</p>
           </CardHeader>
           <CardContent>
-            <Link href="/energia" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
+            <Link
+              href="/energia"
+              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
               {t('today.checkinAction')}
             </Link>
           </CardContent>
         </Card>
       ) : (
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold tracking-tight text-muted-foreground">{t('today.suggested')}</h2>
+          <h2 className="text-lg font-semibold tracking-tight text-muted-foreground">
+            {t('today.suggested')}
+          </h2>
           <p className="text-sm text-muted-foreground">{t(suggestKey[suggestion.code])}</p>
-          {suggestion.tasks.length === 0 ? <p className="text-sm text-muted-foreground">{t('today.noneFit')}</p> : null}
+          {suggestion.tasks.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t('today.noneFit')}</p>
+          ) : null}
           <div className="space-y-3">
             {suggestion.tasks.map((task) => (
-              <Link key={task.id} href={`/tarefas/${task.id}`} className="block">
+              <Link key={task.id} href={`/tarefas/${encodeURIComponent(task.id)}`} className="block">
                 <Card className="transition-colors hover:bg-accent/10">
                   <CardContent className="p-4">
                     <p className="font-medium">{task.title}</p>
@@ -117,6 +134,9 @@ export function TodayPage() {
           </div>
         </section>
       )}
+      <Link href="/fim-do-dia" className="text-link">
+        {t('reflection.title')}
+      </Link>
     </div>
   )
 }

@@ -26,7 +26,6 @@ const adviceKey: Record<EnergyLevel, MessageKey> = {
   5: 'advice.5',
 }
 
-const emoji: Record<EnergyLevel, string> = { 1: '🪫', 2: '🔋', 3: '🔋', 4: '🔋', 5: '🔋' }
 const opacity: Record<EnergyLevel, number> = { 1: 1, 2: 0.45, 3: 0.65, 4: 0.85, 5: 1 }
 
 export function EnergyPage() {
@@ -35,7 +34,10 @@ export function EnergyPage() {
   const [saving, setSaving] = useState(false)
   if (!ready) return <p className="text-sm text-muted-foreground">{t('shell.loading')}</p>
 
-  const recent = energy.slice().sort((a, b) => a.loggedAt.localeCompare(b.loggedAt)).slice(-10)
+  const recent = energy
+    .slice()
+    .sort((a, b) => a.loggedAt.localeCompare(b.loggedAt))
+    .slice(-10)
   const advice = currentEnergy ? t(adviceKey[currentEnergy.level]) : t('advice.none')
 
   const onLog = async (level: EnergyLevel) => {
@@ -72,14 +74,16 @@ export function EnergyPage() {
                   className={`flex h-24 flex-col items-center justify-center gap-2 rounded-xl border border-border bg-background text-foreground hover:bg-accent/20 disabled:opacity-60 ${selected ? 'bg-primary/10 ring-2 ring-primary' : ''}`}
                 >
                   <span className="text-3xl" style={{ opacity: opacity[level] }} aria-hidden>
-                    {emoji[level]}
+                    {t(level === 1 ? 'energy.emptyIcon' : 'energy.full')}
                   </span>
                   <span className="text-xs font-medium">{t(labelKey[level])}</span>
                 </button>
               )
             })}
           </div>
-          <p className="mt-6 rounded-lg bg-muted/60 p-4 text-center text-sm italic text-muted-foreground">“{advice}”</p>
+          <p className="mt-6 rounded-lg bg-muted/60 p-4 text-center text-sm italic text-muted-foreground">
+            {t('energy.quote', { advice })}
+          </p>
         </CardContent>
       </Card>
       <Card>
@@ -88,12 +92,14 @@ export function EnergyPage() {
         </CardHeader>
         <CardContent>
           {recent.length === 0 ? (
-            <p className="flex h-40 items-center justify-center text-sm text-muted-foreground">{t('energy.empty')}</p>
+            <p className="flex h-40 items-center justify-center text-sm text-muted-foreground">
+              {t('energy.empty')}
+            </p>
           ) : (
             <div className="space-y-4">
               <div className="flex h-32 items-end gap-2" aria-hidden>
                 {recent.map((log) => (
-                  <div key={log.id} className="flex h-full w-6 shrink-0 items-end">
+                  <div key={log.id} className="flex h-full w-6 min-w-0 items-end">
                     <div
                       className="w-full rounded-t-md bg-primary/80"
                       style={{ height: `${Math.max(12, (log.level / 5) * 100)}%` }}
@@ -102,11 +108,18 @@ export function EnergyPage() {
                 ))}
               </div>
               <ul className="space-y-1 text-sm text-muted-foreground">
-                {recent.slice().reverse().map((log) => (
-                  <li key={log.id}>
-                    {formatWhen(log.loggedAt)} — {t(labelKey[log.level])} ({log.level})
-                  </li>
-                ))}
+                {recent
+                  .slice()
+                  .reverse()
+                  .map((log) => (
+                    <li key={log.id}>
+                      {t('energy.entry', {
+                        date: formatWhen(log.loggedAt),
+                        label: t(labelKey[log.level]),
+                        level: log.level,
+                      })}
+                    </li>
+                  ))}
               </ul>
             </div>
           )}

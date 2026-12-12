@@ -1,83 +1,70 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
-import type { EnergyLog, FocusBlock, ScratchNote, Task } from './types'
+import { names, type Collection, type Entries, type Records } from './schema'
 
-interface ApoioSchema extends DBSchema {
-  tasks: { key: string; value: Task }
-  energy: { key: string; value: EnergyLog }
-  timers: { key: string; value: FocusBlock }
-  notes: { key: string; value: ScratchNote }
-}
-
-const DB_NAME = 'apoio-executivo'
-const DB_VERSION = 1
-
+type ApoioSchema = DBSchema & { [K in Collection]: { key: string; value: Entries[K] } }
 let dbPromise: Promise<IDBPDatabase<ApoioSchema>> | null = null
 
-export function getDb() {
+export function getDb(onBlocked?: () => void) {
   if (!dbPromise) {
-    dbPromise = openDB<ApoioSchema>(DB_NAME, DB_VERSION, {
+    dbPromise = openDB<ApoioSchema>('apoio-executivo', 2, {
+      blocked: onBlocked,
       upgrade(db) {
-        if (!db.objectStoreNames.contains('tasks')) db.createObjectStore('tasks', { keyPath: 'id' })
-        if (!db.objectStoreNames.contains('energy')) db.createObjectStore('energy', { keyPath: 'id' })
-        if (!db.objectStoreNames.contains('timers')) db.createObjectStore('timers', { keyPath: 'id' })
-        if (!db.objectStoreNames.contains('notes')) db.createObjectStore('notes', { keyPath: 'id' })
+        // v1 records already match: absent parentId means top-level step.
+        for (const name of names) {
+          if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath: 'id' })
+        }
+      },
+      blocking(_, __, event) {
+        ;(event.target as IDBDatabase).close()
+        dbPromise = null
       },
     })
   }
   return dbPromise
 }
 
-export async function readAll() {
-  const db = await getDb()
-  const [tasks, energy, timers, notes] = await Promise.all([
-    db.getAll('tasks'),
-    db.getAll('energy'),
-    db.getAll('timers'),
-    db.getAll('notes'),
-  ])
-  return { tasks, energy, timers, notes }
+export async function readAll(onBlocked?: () => void): Promise<Records> {
+  const db = await getDb(onBlocked)
+  const tx = db.transaction(names)
+  const pairs = await Promise.all(names.map(async (name) => [name, await tx.objectStore(name).getAll()]))
+  return Object.fromEntries(pairs) as Records
 }
 
-export async function putTask(task: Task) {
+export async function saveEntries<K extends Collection>(name: K, ...items: Entries[K][]) {
   const db = await getDb()
-  await db.put('tasks', task)
+  const tx = db.transaction(name, 'readwrite')
+  await Promise.all([...items.map((item) => tx.store.put(item)), tx.done])
 }
 
-export async function deleteTask(id: string) {
+export async function removeEntry(name: Collection, id: string) {
   const db = await getDb()
-  await db.delete('tasks', id)
+  await db.delete(name, id)
 }
 
-export async function putEnergy(log: EnergyLog) {
+export async function editTask(id: string, recipe: (task: Entries['tasks']) => Entries['tasks']) {
   const db = await getDb()
-  await db.put('energy', log)
-}
-
-export async function putTimer(block: FocusBlock) {
-  const db = await getDb()
-  await db.put('timers', block)
-}
-
-export async function putNote(note: ScratchNote) {
-  const db = await getDb()
-  await db.put('notes', note)
-}
-
-export async function replaceRecords(data: {
-  tasks: Task[]
-  energy: EnergyLog[]
-  timers: FocusBlock[]
-  notes: ScratchNote[]
-}) {
-  const db = await getDb()
-  const tx = db.transaction(['tasks', 'energy', 'timers', 'notes'], 'readwrite')
-  tx.objectStore('tasks').clear()
-  tx.objectStore('energy').clear()
-  tx.objectStore('timers').clear()
-  tx.objectStore('notes').clear()
-  for (const item of data.tasks) tx.objectStore('tasks').put(item)
-  for (const item of data.energy) tx.objectStore('energy').put(item)
-  for (const item of data.timers) tx.objectStore('timers').put(item)
-  for (const item of data.notes) tx.objectStore('notes').put(item)
+  const tx = db.transaction('tasks', 'readwrite')
+  const current = await tx.store.get(id)
+  if (!current) return
+  const next = recipe(current)
+  await tx.store.put(next)
   await tx.done
+  return next
+}
+
+export async function replaceRecords(data: Records) {
+  const db = await getDb()
+  const tx = db.transaction(names, 'readwrite')
+  const requests = names.flatMap((name) => {
+    const store = tx.objectStore(name)
+    return [store.clear(), ...data[name].map((item) => store.put(item))]
+  })
+  await Promise.all([...requests, tx.done])
+}
+
+// A saved question and its outcome should always survive together.
+export async function settleResearch(timer: Entries['timers'], note?: Entries['notes']) {
+  const db = await getDb()
+  const tx = db.transaction(['timers', 'notes'], 'readwrite')
+  await Promise.all([tx.objectStore('timers').put(timer), note && tx.objectStore('notes').put(note), tx.done])
 }

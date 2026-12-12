@@ -1,19 +1,16 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { deleteTask, putEnergy, putNote, putTask, putTimer, readAll, replaceRecords } from './db'
+import { settleResearch, editTask, saveEntries, removeEntry, readAll, replaceRecords } from './db'
+import { recordsFrom, type Collection, type Entries, type Records } from './schema'
 import { createId } from './id'
 import { hasAiKey, loadPreferences, savePreferences } from './preferences'
 import type { BackupFile } from './backup'
 import { elapsedNow, isActive } from './timerMath'
-import type { Demand, EnergyLevel, EnergyLog, FocusBlock, Preferences, ScratchNote, Step, Task } from './types'
-
-type Records = {
-  tasks: Task[]
-  energy: EnergyLog[]
-  timers: FocusBlock[]
-  notes: ScratchNote[]
-}
+import type { Demand, EnergyLevel, EnergyLog, FocusBlock, Preferences, Task } from './types'
 
 type StoreValue = Records & {
+  save: <K extends Collection>(name: K, ...items: Entries[K][]) => Promise<void>
+  remove: (name: Collection, id: string) => Promise<void>
+  blocked: boolean
   ready: boolean
   error: boolean
   preferences: Preferences
@@ -24,16 +21,17 @@ type StoreValue = Records & {
   setTaskStatus: (id: string, status: Task['status']) => Promise<void>
   setActualMinutes: (id: string, minutes: number) => Promise<void>
   removeTask: (id: string) => Promise<void>
-  addStep: (taskId: string, title: string) => Promise<void>
-  addSteps: (taskId: string, titles: string[]) => Promise<void>
+  setReason: (taskId: string, reason: string) => Promise<void>
+  addSteps: (taskId: string, titles: string[], parentId?: string) => Promise<void>
   toggleStep: (taskId: string, stepId: string) => Promise<void>
   logEnergy: (level: EnergyLevel) => Promise<void>
-  createTimer: (label: string, minutes: number) => Promise<void>
+  createTimer: (label: string, minutes: number, research?: FocusBlock['research']) => Promise<void>
   pauseTimer: (id: string) => Promise<void>
   resumeTimer: (id: string) => Promise<void>
   resetTimer: (id: string) => Promise<void>
   finishTimer: (id: string) => Promise<void>
-  addNote: (text: string) => Promise<void>
+  resolveResearch: (timer: FocusBlock, text?: string) => Promise<void>
+  addNote: (text: string, requester?: string, agreement?: string) => Promise<void>
   archiveNote: (id: string) => Promise<void>
   updatePreferences: (patch: Partial<Preferences>) => void
   importBackup: (backup: BackupFile) => Promise<void>
@@ -50,11 +48,7 @@ function latestEnergy(logs: EnergyLog[]) {
 }
 
 function activeBlock(blocks: FocusBlock[]) {
-  return (
-    blocks
-      .filter(isActive)
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0] ?? null
-  )
+  return blocks.filter(isActive).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0] ?? null
 }
 
 function settleRunning(blocks: FocusBlock[], now: number) {
@@ -73,7 +67,8 @@ function settleRunning(blocks: FocusBlock[], now: number) {
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [preferences, setPreferences] = useState<Preferences>(() => loadPreferences())
-  const [records, setRecords] = useState<Records>({ tasks: [], energy: [], timers: [], notes: [] })
+  const [records, setRecords] = useState<Records>(() => recordsFrom(() => []))
+  const [blocked, setBlocked] = useState(false)
   const [ready, setReady] = useState(false)
   const [error, setError] = useState(false)
 
@@ -81,8 +76,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const root = document.documentElement
     const media = window.matchMedia('(prefers-color-scheme: dark)')
     const apply = () => {
-      const dark =
-        preferences.theme === 'dark' || (preferences.theme === 'system' && media.matches)
+      const dark = preferences.theme === 'dark' || (preferences.theme === 'system' && media.matches)
       root.classList.remove('light', 'dark')
       root.classList.add(dark ? 'dark' : 'light')
       const theme = document.querySelector('meta[name="theme-color"]')
@@ -96,12 +90,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false
-    readAll()
+    readAll(() => setBlocked(true))
       .then(async (loaded) => {
         const now = Date.now()
         const timers = settleRunning(loaded.timers, now)
         const changed = timers.filter((block, index) => block !== loaded.timers[index])
-        await Promise.all(changed.map((block) => putTimer(block)))
+        await Promise.all(changed.map((block) => saveEntries('timers', block)))
         if (cancelled) return
         setRecords({ ...loaded, timers })
         setReady(true)
@@ -115,27 +109,37 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo<StoreValue>(() => {
+    const save: StoreValue['save'] = async (name, ...items) => {
+      await saveEntries(name, ...items)
+      const ids = new Set(items.map((item) => item.id))
+      setRecords((prev) => ({
+        ...prev,
+        [name]: [...items, ...prev[name].filter((item) => !ids.has(item.id))],
+      }))
+    }
+    const remove: StoreValue['remove'] = async (name, id) => {
+      await removeEntry(name, id)
+      setRecords((prev) => ({ ...prev, [name]: prev[name].filter((item) => item.id !== id) }))
+    }
+
     const updateTask = async (id: string, recipe: (task: Task) => Task) => {
-      const current = records.tasks.find((task) => task.id === id)
-      if (!current) return
-      const next = recipe(current)
-      await putTask(next)
-      setRecords((prev) => ({ ...prev, tasks: prev.tasks.map((task) => (task.id === id ? next : task)) }))
+      const next = await editTask(id, recipe)
+      if (next)
+        setRecords((prev) => ({ ...prev, tasks: prev.tasks.map((task) => (task.id === id ? next : task)) }))
     }
 
     const updateTimer = async (id: string, recipe: (block: FocusBlock) => FocusBlock) => {
       const current = records.timers.find((block) => block.id === id)
       if (!current) return
       const next = recipe(current)
-      await putTimer(next)
-      setRecords((prev) => ({
-        ...prev,
-        timers: prev.timers.map((block) => (block.id === id ? next : block)),
-      }))
+      await save('timers', next)
     }
 
     return {
       ...records,
+      save,
+      remove,
+      blocked,
       ready,
       error,
       preferences,
@@ -156,8 +160,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           updatedAt: stamp,
           completedAt: null,
         }
-        await putTask(task)
-        setRecords((prev) => ({ ...prev, tasks: [task, ...prev.tasks] }))
+        await save('tasks', task)
       },
       setTaskStatus: (id, status) =>
         updateTask(id, (task) => ({
@@ -168,22 +171,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         })),
       setActualMinutes: (id, minutes) =>
         updateTask(id, (task) => ({ ...task, actualMinutes: minutes, updatedAt: nowIso() })),
-      removeTask: async (id) => {
-        await deleteTask(id)
-        setRecords((prev) => ({ ...prev, tasks: prev.tasks.filter((task) => task.id !== id) }))
-      },
-      addStep: (taskId, title) =>
+      removeTask: (id) => remove('tasks', id),
+      setReason: (id, reason) => updateTask(id, (task) => ({ ...task, reason, updatedAt: nowIso() })),
+      addSteps: (taskId, titles, parentId) =>
         updateTask(taskId, (task) => {
-          const step: Step = { id: createId(), title: title.trim(), done: false, order: task.steps.length }
-          return { ...task, steps: [...task.steps, step], updatedAt: nowIso() }
-        }),
-      addSteps: (taskId, titles) =>
-        updateTask(taskId, (task) => {
+          if (parentId && !task.steps.some((step) => step.id === parentId)) return task
           const extra = titles.map((title, index) => ({
             id: createId(),
             title,
             done: false,
             order: task.steps.length + index,
+            parentId,
           }))
           return { ...task, steps: [...task.steps, ...extra], updatedAt: nowIso() }
         }),
@@ -195,14 +193,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         })),
       logEnergy: async (level) => {
         const log: EnergyLog = { id: createId(), level, loggedAt: nowIso() }
-        await putEnergy(log)
-        setRecords((prev) => ({ ...prev, energy: [...prev.energy, log] }))
+        await save('energy', log)
       },
-      createTimer: async (label, minutes) => {
+      createTimer: async (label, minutes, research) => {
         const stamp = nowIso()
         const block: FocusBlock = {
           id: createId(),
           label: label.trim(),
+          research,
           durationSeconds: Math.round(minutes * 60),
           elapsedSeconds: 0,
           status: 'running',
@@ -210,8 +208,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           createdAt: stamp,
           updatedAt: stamp,
         }
-        await putTimer(block)
-        setRecords((prev) => ({ ...prev, timers: [block, ...prev.timers] }))
+        await save('timers', block)
       },
       pauseTimer: (id) =>
         updateTimer(id, (block) => {
@@ -248,17 +245,35 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           startedAt: null,
           updatedAt: nowIso(),
         })),
-      addNote: async (text) => {
-        const note: ScratchNote = { id: createId(), text: text.trim(), createdAt: nowIso(), archivedAt: null }
-        await putNote(note)
-        setRecords((prev) => ({ ...prev, notes: [note, ...prev.notes] }))
+      resolveResearch: async (timer, text) => {
+        if (!timer.research || timer.research.outcome) return
+        const next: FocusBlock = {
+          ...timer,
+          research: { ...timer.research, outcome: text ? 'later' : 'chosen' },
+        }
+        const note = text ? { id: createId(), text, createdAt: nowIso(), archivedAt: null } : undefined
+        await settleResearch(next, note)
+        setRecords((prev) => ({
+          ...prev,
+          timers: prev.timers.map((b) => (b.id === timer.id ? next : b)),
+          notes: note ? [note, ...prev.notes] : prev.notes,
+        }))
+      },
+      addNote: async (text, requester, agreement) => {
+        await save('notes', {
+          id: createId(),
+          text: text.trim(),
+          requester,
+          agreement,
+          createdAt: nowIso(),
+          archivedAt: null,
+        })
       },
       archiveNote: async (id) => {
         const current = records.notes.find((note) => note.id === id)
         if (!current) return
         const next = { ...current, archivedAt: nowIso() }
-        await putNote(next)
-        setRecords((prev) => ({ ...prev, notes: prev.notes.map((note) => (note.id === id ? next : note)) }))
+        await save('notes', next)
       },
       updatePreferences: (patch) => {
         setPreferences((current) => {
@@ -268,13 +283,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         })
       },
       importBackup: async (backup) => {
-        await replaceRecords(backup)
-        setRecords({
-          tasks: backup.tasks,
-          energy: backup.energy,
-          timers: backup.timers,
-          notes: backup.notes,
-        })
+        const data = recordsFrom((name) => backup[name])
+        data.timers = settleRunning(data.timers, Date.now())
+        await replaceRecords(data)
+        setRecords(data)
         setPreferences((current) => {
           const next = {
             ...current,
@@ -287,8 +299,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         })
       },
     }
-  }, [error, preferences, ready, records])
+  }, [blocked, error, preferences, ready, records])
 
+  const { activeTimer, finishTimer } = value
+  useEffect(() => {
+    if (!activeTimer || activeTimer.status !== 'running') return
+    let timeout: number
+    function check(block: FocusBlock) {
+      window.clearTimeout(timeout)
+      const seconds = block.durationSeconds - elapsedNow(block, Date.now())
+      if (seconds <= 0) void finishTimer(block.id)
+      else timeout = window.setTimeout(() => check(block), Math.min(seconds, 86400) * 1000)
+    }
+    const refresh = () => check(activeTimer)
+    refresh()
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      window.clearTimeout(timeout)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [activeTimer, finishTimer])
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }
 
