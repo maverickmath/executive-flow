@@ -42,6 +42,8 @@ Dá para hospedar como site estático. Na Vercel, o projeto é Vite: o comando d
 
 O arquivo `vercel.json` manda rotas como `/tarefas/algum-id` de volta para `index.html`, senão um refresh numa tela interna cai em 404. Este repositório não está ligado a um projeto da Vercel; o deploy fica para quando você quiser.
 
+O GitHub Pages publica `main` em [https://maverickmath.github.io/executive-flow/](https://maverickmath.github.io/executive-flow/). O workflow `.github/workflows/deploy-pages.yml` instala as dependências, roda os testes e o lint, e gera o build com `VITE_BASE_PATH=/executive-flow/`. Sem essa variável, `npm run dev` e um build na raiz continuam em `/`. O `404.html` do build repete o `index.html`, para um refresh em `/executive-flow/hoje` ou `/executive-flow/tarefas/algum-id` abrir o app.
+
 Em outro host estático, sirva `dist` e faça o mesmo fallback para `index.html`. O app também é uma PWA: depois do primeiro acesso, o navegador oferece instalar na tela inicial do celular.
 
 ## Como se orientar
