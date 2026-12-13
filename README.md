@@ -136,8 +136,13 @@ As ideias vêm de um ensaio de Gladstone Alves, de 2018, sobre ferramentas simpl
 
 ## Licença
 
-Este repositório ainda não tem um arquivo de licença.
+Apoio executivo — ferramentas no navegador para iniciar, planejar e terminar.
+Copyright (C) 2026 Gladstone Alves
+
+Licenciado sob a GNU Affero General Public License, versão 3 ou qualquer versão posterior, à escolha de quem recebe o programa. O texto oficial e completo está em [LICENSE](LICENSE).
+
+Na prática, você pode usar, estudar, modificar e redistribuir. Quem publicar uma versão modificada, inclusive como site ou serviço, precisa disponibilizar o código dessa versão sob a mesma licença.
 
 ---
 
-Executive Flow (Apoio executivo) is a free Portuguese web app for adults who have trouble starting, planning, and finishing things. It stores data only in the browser, works offline after the first visit, and can be installed as a PWA. There are no points, streaks, or comparisons with other people. The published app is at https://maverickmath.github.io/executive-flow/ .
+Executive Flow (Apoio executivo) is a free Portuguese web app for adults who have trouble starting, planning, and finishing things. It stores data only in the browser, works offline after the first visit, and can be installed as a PWA. There are no points, streaks, or comparisons with other people. You may use, study, modify, and share it under the GNU Affero General Public License v3 or any later version; a modified version published as a website or service must make its source available under the same license. Copyright (C) 2026 Gladstone Alves. The published app is at https://maverickmath.github.io/executive-flow/ .
